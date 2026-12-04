@@ -1,2 +1,19 @@
 # AlphaVoxel
-A copy of minecraft classic or welp indev, infdef etc. THESE IS THE ALPHA VERSIONS OF THE GAME SO NOT FULL RELEASES
+
+AlphaVoxel is a Java voxel sandbox built with jMonkeyEngine 3.9.0.
+
+## Requirements
+
+- Java 17
+- jMonkeyEngine 3.9.0 libraries in `~/Downloads/jME3.9.0-stable/lib`
+
+## Running
+
+On Linux, run:
+
+```sh
+./run.sh
+```
+
+Texture assets are not included. To run the game, provide original or properly
+licensed textures under `assets/Textures/Block/` and `assets/Textures/Player/`.
