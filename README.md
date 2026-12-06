@@ -17,3 +17,6 @@ On Linux, run:
 
 Texture assets are not included. To run the game, provide original or properly
 licensed textures under `assets/Textures/Block/` and `assets/Textures/Player/`.
+
+The current 1.1 update adds flowing water, expanded terrain, and a hotbar that
+repositions itself when the window is resized.

@@ -44,6 +44,9 @@ public class World {
     private final Map<Geometry, List<int[]>> faceOwners = new IdentityHashMap<>();
     private final Map<String, Material> mats = new HashMap<>();
 
+    private boolean batchUpdating = false;
+    private final Set<Long> dirtyChunks = new HashSet<>();
+
     private final TerrainGenerator terrain;
     private final long seed;
 
@@ -77,7 +80,7 @@ public class World {
         mats.put("ironOre", mat(assets, "iron_ore.png", false));
         mats.put("goldOre", mat(assets, "gold_ore.png", false));
         mats.put("diamondOre", mat(assets, "diamond_ore.png", false));
-
+        mats.put("emeraldOre", mat(assets, "emerald_ore.png", false));
         mats.put("whiteWool", mat(assets, "white_wool.png", false));
         mats.put("orangeWool", mat(assets, "orange_wool.png", false));
         mats.put("magentaWool", mat(assets, "magenta_wool.png", false));
@@ -94,8 +97,8 @@ public class World {
         mats.put("greenWool", mat(assets, "green_wool.png", false));
         mats.put("redWool", mat(assets, "red_wool.png", false));
         mats.put("blackWool", mat(assets, "black_wool.png", false));
-
         mats.put("glass", mat(assets, "glass.png", true));
+
     }
 
     public void setRenderDistance(int distance) {
@@ -157,22 +160,27 @@ public class World {
         refresh(c, c);
     }
 
-    public void update(Vector3f p) {
+    public Collection<Chunk> getLoadedChunks() {
+        return chunks.getLoadedChunks();
+    }
+
+    public boolean update(Vector3f p) {
         if (p == null || worldSize == 0) {
-            return;
+            return false;
         }
 
         int x = Math.floorDiv((int) Math.floor(p.x), S);
         int z = Math.floorDiv((int) Math.floor(p.z), S);
 
         if (x == lastX && z == lastZ) {
-            return;
+            return false;
         }
 
         lastX = x;
         lastZ = z;
 
         refresh(x, z);
+        return true;
     }
 
     private long key(int x, int z) {
@@ -326,26 +334,48 @@ public class World {
         rebuildAffected(x, z);
     }
 
+    public void beginBatchUpdate() {
+        batchUpdating = true;
+    }
+
+    public void endBatchUpdate() {
+        batchUpdating = false;
+
+        for (long chunkKey : dirtyChunks) {
+            rebuildChunk((int) (chunkKey >> 32), (int) chunkKey);
+        }
+
+        dirtyChunks.clear();
+    }
+
+    private void requestChunkRebuild(int cx, int cz) {
+        if (batchUpdating) {
+            dirtyChunks.add(key(cx, cz));
+        } else {
+            rebuildChunk(cx, cz);
+        }
+    }
+
     private void rebuildAffected(int x, int z) {
         int cx = Math.floorDiv(x, S);
         int cz = Math.floorDiv(z, S);
 
-        rebuildChunk(cx, cz);
+        requestChunkRebuild(cx, cz);
 
         int lx = Math.floorMod(x, S);
         int lz = Math.floorMod(z, S);
 
         if (lx == 0) {
-            rebuildChunk(cx - 1, cz);
+            requestChunkRebuild(cx - 1, cz);
         }
         if (lx == S - 1) {
-            rebuildChunk(cx + 1, cz);
+            requestChunkRebuild(cx + 1, cz);
         }
         if (lz == 0) {
-            rebuildChunk(cx, cz - 1);
+            requestChunkRebuild(cx, cz - 1);
         }
         if (lz == S - 1) {
-            rebuildChunk(cx, cz + 1);
+            requestChunkRebuild(cx, cz + 1);
         }
     }
 
@@ -552,6 +582,9 @@ public class World {
 
             case GLASS:
                 return "glass";
+
+            case EMERALD_ORE:
+                return "emeraldOre";
 
             default:
                 return "stone";

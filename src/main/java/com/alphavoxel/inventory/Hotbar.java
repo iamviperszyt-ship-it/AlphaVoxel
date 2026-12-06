@@ -35,10 +35,12 @@ public class Hotbar implements ActionListener, AnalogListener {
     private final Node guiNode;
     private final AssetManager assets;
     private final Node[] icons = new Node[SLOT_COUNT];
+    private final Geometry[] backgrounds = new Geometry[SLOT_COUNT];
+    private final BitmapText[] numbers = new BitmapText[SLOT_COUNT];
     private final Geometry selection;
     private int selected = 0;
-    private final float startX;
-    private final float baseY;
+    private float startX;
+    private float baseY;
 
     public Hotbar(AssetManager assets, InputManager input,
                   Node guiNode, BitmapFont font, Camera camera) {
@@ -82,6 +84,7 @@ public class Hotbar implements ActionListener, AnalogListener {
                 .setBlendMode(RenderState.BlendMode.Alpha);
             background.setMaterial(backgroundMaterial);
             background.setLocalTranslation(x, baseY, 1);
+            backgrounds[i] = background;
             guiNode.attachChild(background);
 
             Node icon = createIcon(slots[i], x + 24, baseY + 24, 25f);
@@ -94,10 +97,11 @@ public class Hotbar implements ActionListener, AnalogListener {
             number.setSize(10);
             number.setColor(ColorRGBA.White);
             number.setLocalTranslation(x + 3, baseY + SLOT_SIZE - 3, 3);
+            numbers[i] = number;
             guiNode.attachChild(number);
         }
 
-        updateSelection();
+        updateLayout(camera.getWidth(), camera.getHeight());
 
         // Number keys
         int[] keys = {
@@ -147,6 +151,26 @@ public class Hotbar implements ActionListener, AnalogListener {
 
     private void setSelected(int index) {
         selected = index;
+        updateSelection();
+    }
+
+    public void updateLayout(int screenWidth, int screenHeight) {
+        float totalWidth = SLOT_COUNT * SLOT_SIZE
+            + (SLOT_COUNT - 1) * GAP;
+
+        startX = (screenWidth - totalWidth) / 2f;
+        baseY = 22f;
+
+        for (int i = 0; i < SLOT_COUNT; i++) {
+            float x = startX + i * (SLOT_SIZE + GAP);
+
+            backgrounds[i].setLocalTranslation(x, baseY, 1);
+            icons[i].setLocalTranslation(x + 24, baseY + 24, 5);
+            numbers[i].setLocalTranslation(
+                x + 3, baseY + SLOT_SIZE - 3, 3
+            );
+        }
+
         updateSelection();
     }
 

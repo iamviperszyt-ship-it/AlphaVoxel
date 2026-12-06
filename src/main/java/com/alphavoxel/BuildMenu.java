@@ -32,7 +32,7 @@ public class BuildMenu implements ActionListener {
         Block.PINK_WOOL, Block.GRAY_WOOL, Block.LIGHT_GRAY_WOOL,
         Block.CYAN_WOOL, Block.PURPLE_WOOL, Block.BLUE_WOOL,
         Block.BROWN_WOOL, Block.GREEN_WOOL, Block.RED_WOOL,
-        Block.BLACK_WOOL
+        Block.BLACK_WOOL, Block.GLASS, Block.EMERALD_ORE
     };
 
     private static final String[] TEXTURES = {
@@ -46,7 +46,7 @@ public class BuildMenu implements ActionListener {
         "pink_wool.png", "gray_wool.png", "light_gray_wool.png",
         "cyan_wool.png", "purple_wool.png", "blue_wool.png",
         "brown_wool.png", "green_wool.png", "red_wool.png",
-        "black_wool.png"
+        "black_wool.png", "glass.png", "emerald_ore.png"
     };
 
     private static final int COLUMNS = 6;
@@ -65,14 +65,14 @@ public class BuildMenu implements ActionListener {
     private float panelY;
 
     public BuildMenu(AssetManager assets, InputManager input,
-                     Node guiNode, Camera cam, Hotbar hotbar) {
+            Node guiNode, Camera cam, Hotbar hotbar) {
         this.cam = cam;
         this.hotbar = hotbar;
         this.input = input;
 
         panel = new Geometry("BuildMenuPanel", new Quad(500, 350));
         Material material = new Material(
-            assets, "Common/MatDefs/Misc/Unshaded.j3md"
+                assets, "Common/MatDefs/Misc/Unshaded.j3md"
         );
         material.setColor("Color", new ColorRGBA(0.055f, 0.055f, 0.055f, 1f));
         panel.setMaterial(material);
@@ -88,8 +88,8 @@ public class BuildMenu implements ActionListener {
         }
 
         input.addMapping(
-            "BuildMenuClick",
-            new MouseButtonTrigger(MouseInput.BUTTON_LEFT)
+                "BuildMenuClick",
+                new MouseButtonTrigger(MouseInput.BUTTON_LEFT)
         );
         input.addListener(this, "BuildMenuClick");
     }

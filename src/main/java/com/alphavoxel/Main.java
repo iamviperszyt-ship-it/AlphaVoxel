@@ -5,6 +5,7 @@ import com.alphavoxel.inventory.Hotbar;
 import com.alphavoxel.player.PlayerController;
 import com.alphavoxel.player.PlayerModel;
 import com.alphavoxel.world.Block;
+import com.alphavoxel.world.LiquidPhysics;
 import com.alphavoxel.world.TerrainGenerator;
 import com.alphavoxel.world.World;
 import com.jme3.app.SimpleApplication;
@@ -27,14 +28,17 @@ import org.lwjgl.opengl.Display;
 public class Main extends SimpleApplication {
 
     // ==================== CONSTANTS ====================
-    private static final int SIZE = 256;
+    private static final int SIZE = 512;
     private World world;
+    private LiquidPhysics liquidPhysics;
     private PlayerController player;
     private Hotbar hotbar;
     private BuildMenu buildMenu;
     private BitmapText hud, crosshair;
     private long seed;
     private boolean buildMenuOpen = false;
+    private int lastUiWidth = -1;
+    private int lastUiHeight = -1;
     private final ActionListener listener = (name, pressed, tpf) -> {
         if (!pressed) {
             return;
@@ -89,6 +93,7 @@ public class Main extends SimpleApplication {
         guiNode.addLight(guiSun);
         seed = new Random().nextLong();
         world = new World(rootNode, assetManager, seed);
+        liquidPhysics = new LiquidPhysics(world);
         world.generate(SIZE);
         int sx = SIZE / 2, sz = SIZE / 2, sy = new TerrainGenerator(seed).getHeight(sx, sz);
         player = new PlayerController(cam, inputManager, world);
@@ -124,8 +129,8 @@ public class Main extends SimpleApplication {
         hud.setLocalTranslation(15, cam.getHeight() - 15, 0);
         guiNode.attachChild(hud);
         updateHud();
-        updateCrosshair();
-        System.out.println("ALPHAVOXEL CLASSIC 1.0 | Seed: " + seed);
+        updateScreenLayout();
+        System.out.println("ALPHAVOXEL CLASSIC 1.1 | Seed: " + seed);
         System.out.println("WASD: Walk | Mouse: Look | Space: Jump");
         System.out.println("Left click: Break | Right click: Place");
     }
@@ -139,15 +144,37 @@ public class Main extends SimpleApplication {
 
     private void updateHud() {
         hud.setText(
-                "ALPHAVOXEL CLASSIC 1.0\n"
+                "ALPHAVOXEL CLASSIC 1.1\n"
                 + "Loaded chunks: " + world.getLoadedChunkCount() + "\n"
                 + "Seed: " + seed
         );
     }
 
+    private void updateScreenLayout() {
+        int width = cam.getWidth();
+        int height = cam.getHeight();
+
+        if (width == lastUiWidth && height == lastUiHeight) {
+            return;
+        }
+
+        lastUiWidth = width;
+        lastUiHeight = height;
+
+        if (hotbar != null) {
+            hotbar.updateLayout(width, height);
+        }
+
+        if (hud != null) {
+            hud.setLocalTranslation(15, height - 15, 0);
+        }
+
+        updateCrosshair();
+    }
+
     @Override
     public void simpleUpdate(float tpf) {
-        updateCrosshair();
+        updateScreenLayout();
         player.setLookEnabled(!buildMenuOpen);
 
         if (Display.isActive() && !buildMenuOpen) {
@@ -162,6 +189,8 @@ public class Main extends SimpleApplication {
 
         player.update(tpf);
         world.update(player.getPosition());
+        liquidPhysics.seedLoadedLiquids();
+        liquidPhysics.update(tpf);
         updateHud();
     }
 
@@ -189,8 +218,18 @@ public class Main extends SimpleApplication {
         }
         Vector3f p = world.getBlockPosition(hit.getGeometry(), hit.getTriangleIndex());
         if (p != null) {
-            world.removeBlock(Math.round(p.x), Math.round(p.y), Math.round(p.z));
+            int x = Math.round(p.x);
+            int y = Math.round(p.y);
+            int z = Math.round(p.z);
 
+            Block targetBlock = world.getBlock(x, y, z);
+
+            if (targetBlock != Block.AIR
+                    && targetBlock != Block.BEDROCK
+                    && !targetBlock.isLiquid()) {
+                world.removeBlock(x, y, z);
+                liquidPhysics.activateAround(x, y, z);
+            }
         }
     }
 
@@ -211,7 +250,12 @@ public class Main extends SimpleApplication {
             return;
 
         }
-        world.addBlock(x, y, z, hotbar.getSelectedBlock());
+        Block selected = hotbar.getSelectedBlock();
+        world.addBlock(x, y, z, selected);
+
+        if (selected.isLiquid() && world.getBlock(x, y, z) == selected) {
+            liquidPhysics.addSource(x, y, z);
+        }
     }
 
     private void openBuildMenu() {
